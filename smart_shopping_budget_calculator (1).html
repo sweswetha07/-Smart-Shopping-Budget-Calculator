@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Shopping Budget Calculator</title>
+<style>
+:root{--ink:#172033;--muted:#687386;--blue:#315efb;--pale:#f3f6ff;--line:#e6eaf2;--green:#12845b;--red:#c53d4b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#f5f7fb;color:var(--ink)}
+header{background:linear-gradient(120deg,#1d347d,#4269ef);color:white;padding:34px 20px}
+.wrap{max-width:1050px;margin:auto;padding:0 18px}
+header h1{margin:0 0 8px;font-size:clamp(25px,4vw,36px)}header p{margin:0;color:#e5eaff}
+main{padding:26px 0 50px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 26px #1a2b4d0a;margin-bottom:18px}
+h2{font-size:19px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stat{background:var(--pale);border-radius:14px;padding:17px}.stat small{color:var(--muted);display:block;margin-bottom:8px}.stat strong{font-size:25px}
+label{display:block;font-size:13px;font-weight:650;color:#465168;margin-bottom:7px}
+input{width:100%;padding:12px;border:1px solid #dce2ed;border-radius:10px;font-size:15px;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #315efb18}
+button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#edf1ff;color:#294bd1}button.danger{background:#fff0f1;color:var(--red);padding:8px 10px}
+.formgrid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end}
+.budgetrow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;max-width:500px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:13px 9px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.empty{text-align:center;color:var(--muted);padding:28px}.notice{margin-top:14px;padding:12px 14px;border-radius:10px;background:#edf8f3;color:var(--green);font-weight:650}
+.notice.over{background:#fff0f1;color:var(--red)}.progress{height:10px;background:#e9edf5;border-radius:20px;overflow:hidden;margin-top:13px}.bar{height:100%;background:var(--green);width:0%;transition:width .2s}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr 1fr}.formgrid .wide{grid-column:1/-1}.budgetrow{grid-template-columns:1fr}.panel{padding:17px}table{font-size:13px}th,td{padding:10px 5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Smart Shopping Budget Calculator</h1><p>Plan your shopping, track expenses and stay within your budget.</p></div></header>
+<main class="wrap">
+<section class="panel">
+<h2>1. Set your shopping budget</h2>
+<div class="budgetrow"><div><label for="budget">Your budget (₹)</label><input id="budget" type="number" min="0" placeholder="Example: 3000"></div><button id="saveBudget">Save Budget</button></div>
+</section>
+<section class="grid">
+<div class="stat"><small>Total Budget</small><strong id="totalBudget">₹0.00</strong></div>
+<div class="stat"><small>Total Shopping Cost</small><strong id="totalCost">₹0.00</strong></div>
+<div class="stat"><small>Remaining Balance</small><strong id="balance">₹0.00</strong></div>
+</section>
+<section class="panel" style="margin-top:18px">
+<h2>2. Add shopping products</h2>
+<div class="formgrid">
+<div class="wide"><label for="product">Product name</label><input id="product" placeholder="e.g. Rice"></div>
+<div><label for="price">Price (₹)</label><input id="price" type="number" min="0" step="0.01" placeholder="Price"></div>
+<div><label for="quantity">Quantity</label><input id="quantity" type="number" min="1" step="1" value="1"></div>
+<button id="add">Add Product</button>
+</div>
+</section>
+<section class="panel">
+<h2>3. Shopping list</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th><th>Action</th></tr></thead><tbody id="items"><tr><td colspan="5" class="empty">No products added yet. Start by adding a product above.</td></tr></tbody></table></div>
+<div id="status" class="notice">Set a budget and add products to track your spending.</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+</section>
+<footer>Smart Shopping Budget Calculator · Retail Technology Project</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let budget=Number(localStorage.getItem('ssbc_budget')||0);
+let products=JSON.parse(localStorage.getItem('ssbc_products')||'[]');
+const money=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function save(){localStorage.setItem('ssbc_budget',budget);localStorage.setItem('ssbc_products',JSON.stringify(products))}
+function render(){
+ const total=products.reduce((s,p)=>s+p.price*p.qty,0), remaining=budget-total;
+ $('totalBudget').textContent=money(budget);$('totalCost').textContent=money(total);$('balance').textContent=money(remaining);
+ $('balance').style.color=remaining<0?'var(--red)':'var(--green)';
+ $('items').innerHTML=products.length?products.map((p,i)=>`<tr><td>${escapeHtml(p.name)}</td><td>${money(p.price)}</td><td>${p.qty}</td><td>${money(p.price*p.qty)}</td><td><button class="danger" onclick="removeItem(${i})">Remove</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No products added yet. Start by adding a product above.</td></tr>';
+ const status=$('status');if(budget<=0){status.textContent='Please set your shopping budget.';status.className='notice'}else if(remaining<0){status.textContent='Budget exceeded by '+money(Math.abs(remaining))+'. Review your shopping list.';status.className='notice over'}else{status.textContent='You are within budget. You have '+money(remaining)+' remaining.';status.className='notice'}
+ $('bar').style.width=budget>0?Math.min(100,total/budget*100)+'%':'0%';$('bar').style.background=remaining<0?'var(--red)':'var(--green)';
+ $('budget').value=budget||'';save()
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('saveBudget').onclick=()=>{const v=Number($('budget').value);if(!Number.isFinite(v)||v<0){alert('Enter a valid budget.');return}budget=v;render()};
+$('add').onclick=()=>{const name=$('product').value.trim(),price=Number($('price').value),qty=Number($('quantity').value);if(!name||!Number.isFinite(price)||price<0||!Number.isInteger(qty)||qty<1){alert('Enter a product name, valid price and quantity.');return}products.push({name,price,qty});$('product').value='';$('price').value='';$('quantity').value=1;render()};
+window.removeItem=i=>{products.splice(i,1);render()};
+render();
+</script>
+</body>
+</html>
